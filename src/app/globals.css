@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #faf8f4;
+  --ink-primary: #1c1917;
+}
+
+@theme inline {
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--ink-primary);
+  --font-sans: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+}
+
+input[type="range"] {
+  accent-color: #1b5e3f;
+}
+
+input[type="range"]:focus-visible,
+button:focus-visible,
+select:focus-visible,
+input[type="number"]:focus-visible {
+  outline: 2px solid #1b5e3f;
+  outline-offset: 2px;
+}

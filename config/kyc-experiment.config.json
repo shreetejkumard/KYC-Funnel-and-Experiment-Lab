@@ -1,0 +1,107 @@
+{
+  "project": {
+    "id": "project-4",
+    "title": "KYC Funnel and Experiment Lab",
+    "version": "v1",
+    "syntheticOnly": true,
+    "regulatoryNote": "Example KYC steps only, not a legal checklist. Real KYC steps and rules depend on the product and regulator (for India, read the RBI Know Your Customer direction on rbi.org.in)."
+  },
+  "simulation": {
+    "defaultSeed": 11,
+    "defaultSampleSizePerGroup": 20000,
+    "steps": [
+      { "id": "otp", "label": "Mobile OTP", "baselinePassRate": 0.93, "assumption": true },
+      { "id": "pan", "label": "PAN Check", "baselinePassRate": 0.90, "assumption": true },
+      { "id": "id_check", "label": "ID Check", "baselinePassRate": 0.85, "assumption": true },
+      { "id": "selfie", "label": "Selfie & Liveness", "baselinePassRate": 0.70, "assumption": true },
+      { "id": "review", "label": "Final Review", "baselinePassRate": 0.95, "assumption": true }
+    ],
+    "probClip": { "min": 0.05, "max": 0.99 },
+    "segments": {
+      "phone": [
+        { "id": "low", "label": "Low-end phone", "share": 0.35, "selfiePenalty": 0.10, "assumption": true },
+        { "id": "mid", "label": "Mid-tier phone", "share": 0.45, "selfiePenalty": 0.00, "assumption": true },
+        { "id": "high", "label": "High-end phone", "share": 0.20, "selfiePenalty": 0.00, "assumption": true }
+      ],
+      "light": [
+        { "id": "poor", "label": "Poor lighting", "share": 0.30, "selfiePenalty": 0.12, "assumption": true },
+        { "id": "good", "label": "Good lighting", "share": 0.70, "selfiePenalty": 0.00, "assumption": true }
+      ]
+    }
+  },
+  "metricsAssumptions": {
+    "finishWithin24hProbability": {
+      "baseWhenReviewPassed": 0.985,
+      "poorLightPenalty": 0.02,
+      "lowPhonePenalty": 0.015,
+      "treatmentTimeRelief": 0.01,
+      "assumption": true,
+      "note": "Simulated probability that a user completing final review finishes within 24 hours (North Star)"
+    },
+    "selfieRetries": {
+      "baseMean": 1.45,
+      "lowPhoneExtra": 0.55,
+      "poorLightExtra": 0.75,
+      "failedAttemptExtra": 0.90,
+      "treatmentReduction": 0.55,
+      "minRetries": 1,
+      "maxRetries": 6,
+      "assumption": true
+    },
+    "timeToFinishMinutes": {
+      "stepMinutes": {
+        "otp": 0.8,
+        "pan": 1.1,
+        "id_check": 2.4,
+        "selfie": 2.2,
+        "review": 4.5
+      },
+      "perExtraSelfieRetryMinutes": 1.6,
+      "poorLightExtraMinutes": 1.4,
+      "lowPhoneExtraMinutes": 1.1,
+      "treatmentMinutesSaved": 0.8,
+      "assumption": true
+    },
+    "falseAccepts": {
+      "badActorPrevalence": 0.025,
+      "controlFalseAcceptGivenBadActor": 0.14,
+      "treatmentFalseAcceptGivenBadActor": 0.135,
+      "maxAllowedDeltaPctPoints": 0.10,
+      "assumption": true,
+      "note": "Simulated wrong approvals (false accepts) guardrail: treatment lighting guidance and auto-capture keeps liveness check intact"
+    },
+    "supportContactsPer100Starts": {
+      "nonSelfieIssueRate": 0.014,
+      "selfieFailTicketRateControl": 0.19,
+      "selfieRetryTicketRateControl": 0.055,
+      "treatmentSelfieTicketReduction": 0.32,
+      "maxAllowedRatePer100": 9.0,
+      "assumption": true,
+      "note": "Simulated 'I am stuck at selfie' and onboarding support tickets per 100 starts"
+    }
+  },
+  "experiment": {
+    "name": "Selfie Lighting Guidance & Auto-Capture",
+    "weakestStepTarget": "selfie",
+    "selfieBoost": 0.06,
+    "alpha": 0.05,
+    "power": 0.80,
+    "powerCalculatorDefaults": {
+      "baselineRate": 0.35,
+      "mdeLift": 0.02,
+      "alpha": 0.05,
+      "power": 0.80
+    },
+    "decisionRules": {
+      "minStatSigPValue": 0.05,
+      "minPracticalLiftPctPoints": 1.5,
+      "maxFalseAcceptRateDeltaPctPoints": 0.10,
+      "maxSupportContactIncreasePer100": 0.0,
+      "maxSegmentRegressionPctPoints": -1.0,
+      "assumption": true,
+      "shipRule": "Ship if overall completion lift >= +1.5 pp with p < 0.05, 95% CI lower bound > 0, no segment regresses worse than -1.0 pp, and neither guardrail (false accepts, support contacts) degrades.",
+      "iterateRule": "Iterate if p < 0.05 and false accepts hold, but lift < +1.5 pp OR support contacts increase OR a single segment regresses worse than -1.0 pp.",
+      "killRule": "Kill if A/A check fails pipeline integrity, p >= 0.05, lift <= 0, OR wrong approvals (false accepts) guardrail worsens beyond +0.10 pp."
+    }
+  }
+}
